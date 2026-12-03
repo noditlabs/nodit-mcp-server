@@ -25,6 +25,8 @@ export function bodyMethodMismatch(
   operationId: string,
   requestBody: Record<string, any> | undefined,
 ): string | null {
+  // TON is REST: runGetMethod's `method` field names a contract get-method, not a JSON-RPC method.
+  if (operationId.startsWith('ton-')) return null;
   const bodyMethod = requestBody?.[JSON_RPC_METHOD];
   if (typeof bodyMethod !== 'string') return null;
   const expected = jsonRpcMethod(operationId);
@@ -84,8 +86,10 @@ export function resolvePathAndQuery(
   );
   if (entries.length === 0) return { url: resolvedPath };
 
+  // A list repeats its key per item, the OpenAPI default for a query array.
   const queryString = entries
-    .map(([key, value]) => `${formUrlEncode(key)}=${formUrlEncode(String(value))}`)
+    .flatMap(([key, value]) => (Array.isArray(value) ? value : [value])
+      .map(item => `${formUrlEncode(key)}=${formUrlEncode(String(item))}`))
     .join('&');
   return { url: `${resolvedPath}?${queryString}` };
 }

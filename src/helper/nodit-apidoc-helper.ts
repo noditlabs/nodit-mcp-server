@@ -54,6 +54,9 @@ export interface NodeApiSection {
   cometbftJsonrpc?: NodeApiSubsection;
   cometbftRest?: NodeApiSubsection;
   cosmosRest?: NodeApiSubsection;
+  tonApiV2?: NodeApiSubsection;
+  tonJsonrpc?: NodeApiSubsection;
+  tonApiV3?: NodeApiSubsection;
 }
 
 export interface Web3DataApiSection {
@@ -294,6 +297,10 @@ export function loadNoditNodeApiSpecMap(manifest: NoditApiManifest): Map<string,
       { apis: nodeApi.cometbftJsonrpc?.apis ?? [], subDir: 'cometbft-api/json-rpc-api' },
       { apis: nodeApi.cometbftRest?.apis ?? [], subDir: 'cometbft-api/rest-api', operationIdStemPrefix: 'rest' },
       { apis: nodeApi.cosmosRest?.apis ?? [], subDir: 'cosmos-rest-api' },
+      // TON's JSON-RPC and API v3 files reuse API v2 operationIds, so they get their own stem markers.
+      { apis: nodeApi.tonApiV2?.apis ?? [], subDir: 'api-v2' },
+      { apis: nodeApi.tonJsonrpc?.apis ?? [], subDir: 'api-v2/json-rpc-api', operationIdStemPrefix: 'jsonrpc' },
+      { apis: nodeApi.tonApiV3?.apis ?? [], subDir: 'api-v3', operationIdStemPrefix: 'v3' },
     ];
 
     for (const { apis, subDir, operationIdStemPrefix } of sources) {
@@ -431,11 +438,14 @@ export function isBlockedOperationId(operationId: string): boolean {
   return BLOCKED_OPERATION_IDS.has(operationId);
 }
 
+// The operationIdStemPrefix values the node API loaders write, with their dash.
+const STEM_MARKERS = ['rest-', 'solidity-', 'jsonrpc-', 'v3-'];
+
 export function methodStem(operationId: string): string {
   const dashIndex = operationId.indexOf('-');
   const stem = dashIndex < 0 ? operationId : operationId.slice(dashIndex + 1);
-  const withoutRest = stem.startsWith('rest-') ? stem.slice('rest-'.length) : stem;
-  return withoutRest.startsWith('solidity-') ? withoutRest.slice('solidity-'.length) : withoutRest;
+  const marker = STEM_MARKERS.find(m => stem.startsWith(m));
+  return marker ? stem.slice(marker.length) : stem;
 }
 
 export function lenientOperationIdKey(operationId: string): string {
