@@ -86,12 +86,14 @@ export function resolvePathAndQuery(
   );
   if (entries.length === 0) return { url: resolvedPath };
 
-  // A list repeats its key per item, the OpenAPI default for a query array.
+  // A list repeats its key per item, the OpenAPI default for a query array. Nulls are left out,
+  // so an empty list sends no key at all.
   const queryString = entries
     .flatMap(([key, value]) => (Array.isArray(value) ? value : [value])
+      .filter(item => item !== undefined && item !== null)
       .map(item => `${formUrlEncode(key)}=${formUrlEncode(String(item))}`))
     .join('&');
-  return { url: `${resolvedPath}?${queryString}` };
+  return { url: queryString ? `${resolvedPath}?${queryString}` : resolvedPath };
 }
 
 export function joinBaseAndPath(baseUrl: string, pathKey: string): string {
