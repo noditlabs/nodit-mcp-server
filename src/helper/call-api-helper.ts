@@ -74,7 +74,8 @@ export function resolvePathAndQuery(
   const resolvedPath = url.replace(/\{([^}]+)}/g, (match, name: string) => {
     const value = pathParams?.[name];
     if (value === undefined || value === null) return match;
-    return formUrlEncode(String(value));
+    // Form encoding turns a space into '+'; in a path '+' is a literal plus.
+    return formUrlEncode(String(value)).replace(/\+/g, '%20');
   });
 
   if (resolvedPath.includes('{')) {
